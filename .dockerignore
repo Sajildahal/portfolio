@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+dist
+build
+.git
+*.zip
+npm-debug.log*
+.env
+.env.*
+!.env.example
+Dockerfile
+docker-compose*.yml
+README.md
+scripts/test-*.mjs
+tsconfig.tsbuildinfo
