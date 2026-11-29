@@ -1,19 +1,14 @@
-version: '3.8'
+version: "3.8"
 
 services:
   web:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/sajildahal/portfolio:latest
     container_name: nepse-intelligence-web
     restart: unless-stopped
     ports:
       - "3000:3000"
-    environment:
-      - NODE_ENV=production
-      - DATABASE_URL=postgresql://nepse_user:nepse_secure_pass@postgres:5432/nepse_intelligence?schema=public
-      - REDIS_URL=redis://redis:6379
-      - NEXT_PUBLIC_API_URL=http://localhost:3000/api
+    env_file:
+      - .env
     depends_on:
       - postgres
       - redis
