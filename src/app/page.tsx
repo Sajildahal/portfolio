@@ -281,7 +281,7 @@ export default function Home() {
             )}
 
             {currentTab === "stock-radar" && (
-              <AIStockRadarView onSelectStock={handleSelectStock} />
+              <AIStockRadarView onSelectStock={handleSelectStock} marketPrices={marketPrices} />
             )}
 
             {currentTab === "portfolio-doctor" && (
@@ -296,6 +296,7 @@ export default function Home() {
               <SmartExitAdvisorView
                 holdings={holdings}
                 onSelectStock={handleSelectStock}
+                marketPrices={marketPrices}
               />
             )}
 
@@ -303,11 +304,8 @@ export default function Home() {
               <AIResearchAnalystView
                 initialSymbol={inspectSymbol || "NABIL"}
                 onSelectStock={handleSelectStock}
+                marketPrices={marketPrices}
               />
-            )}
-
-            {currentTab === "position-sizing" && (
-              <SmartPositionSizingView />
             )}
 
             {currentTab === "copilot" && (
@@ -315,6 +313,7 @@ export default function Home() {
                 holdings={holdings}
                 summary={summary}
                 onSelectStock={handleSelectStock}
+                marketPrices={marketPrices}
               />
             )}
 
@@ -325,6 +324,8 @@ export default function Home() {
                 holdings={holdings}
                 onNavigate={(tab) => setCurrentTab(tab as TabKey)}
                 onSelectStock={handleSelectStock}
+                marketPrices={marketPrices}
+                marketIndices={marketIndices}
               />
             )}
 
@@ -350,6 +351,7 @@ export default function Home() {
                 onSelectStock={handleSelectStock}
                 onOpenAveragingModal={(h) => setAveragingHolding(h)}
                 onOpenOrderPad={handleOpenOrderPad}
+                marketPrices={marketPrices}
               />
             )}
 
@@ -365,12 +367,17 @@ export default function Home() {
               <RiskManagementView holdings={holdings} summary={summary} />
             )}
 
-            {currentTab === "backtesting" && <BacktestingView />}
+            {currentTab === "backtesting" && <BacktestingView marketPrices={marketPrices} />}
+
+            {currentTab === "position-sizing" && (
+              <SmartPositionSizingView marketPrices={marketPrices} />
+            )}
 
             {currentTab === "ai-intelligence" && (
               <AIIntelligenceView
                 holdings={holdings}
                 onSelectStock={handleSelectStock}
+                marketPrices={marketPrices}
               />
             )}
 
@@ -384,17 +391,17 @@ export default function Home() {
             )}
 
             {currentTab === "tools" && (
-              <TradingToolsView onSelectStock={handleSelectStock} />
+              <TradingToolsView onSelectStock={handleSelectStock} marketPrices={marketPrices} />
             )}
 
-            {currentTab === "calculator" && <ShareCalculatorView />}
+            {currentTab === "calculator" && <ShareCalculatorView marketPrices={marketPrices} />}
 
             {currentTab === "fundamentals" && (
-              <FundamentalAnalysisView initialSymbol={inspectSymbol || "NABIL"} />
+              <FundamentalAnalysisView initialSymbol={inspectSymbol || "NABIL"} marketPrices={marketPrices} />
             )}
 
             {currentTab === "sentiment" && (
-              <MarketSentimentView onSelectStock={handleSelectStock} />
+              <MarketSentimentView onSelectStock={handleSelectStock} marketPrices={marketPrices} />
             )}
 
             {currentTab === "news" && (
@@ -402,7 +409,7 @@ export default function Home() {
             )}
 
             {currentTab === "screener" && (
-              <StockScreenerView onSelectStock={handleSelectStock} />
+              <StockScreenerView onSelectStock={handleSelectStock} marketPrices={marketPrices} />
             )}
 
             {currentTab === "journal" && <TradingJournalView />}
@@ -454,6 +461,7 @@ export default function Home() {
         onNavigateTab={(tab) => setCurrentTab(tab)}
         onSelectStock={handleSelectStock}
         onOpenOrderPad={handleOpenOrderPad}
+        marketPrices={marketPrices}
       />
     </div>
   );

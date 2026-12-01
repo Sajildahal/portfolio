@@ -24,9 +24,8 @@ import {
   TrendingUp,
   TrendingDown,
 } from "lucide-react";
-import { Holding, PortfolioSummary, Transaction, TransactionType } from "@/types";
+import { Holding, PortfolioSummary, Transaction, TransactionType, MarketPrice } from "@/types";
 import { calculateBuy, calculateSell, DEFAULT_FEE_SCHEDULE } from "@/lib/financial/nepseFeeEngine";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
 import { CSVImportModal } from "@/components/modals/CSVImportModal";
 
 interface PortfolioViewProps {
@@ -40,6 +39,7 @@ interface PortfolioViewProps {
   onSelectStock: (symbol: string) => void;
   onOpenAveragingModal: (holding: Holding) => void;
   onOpenOrderPad?: (symbol: string, type: "BUY" | "SELL") => void;
+  marketPrices?: MarketPrice[];
 }
 
 export function PortfolioView({
@@ -53,7 +53,9 @@ export function PortfolioView({
   onSelectStock,
   onOpenAveragingModal,
   onOpenOrderPad,
+  marketPrices,
 }: PortfolioViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [activeTab, setActiveTab] = useState<"holdings" | "transactions">("holdings");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
@@ -103,7 +105,7 @@ export function PortfolioView({
       id: `tx-${Date.now()}`,
       portfolioId: "default",
       symbol: txSymbol.toUpperCase(),
-      companyName: INITIAL_MARKET_PRICES.find((m) => m.symbol === txSymbol.toUpperCase())?.name || txSymbol,
+      companyName: prices.find((m) => m.symbol === txSymbol.toUpperCase())?.name || txSymbol,
       type: txType,
       date: txDate,
       quantity: qtyNum,
@@ -480,12 +482,12 @@ export function PortfolioView({
                     value={txSymbol}
                     onChange={(e) => {
                       setTxSymbol(e.target.value);
-                      const p = INITIAL_MARKET_PRICES.find((m) => m.symbol === e.target.value);
+                      const p = prices.find((m) => m.symbol === e.target.value);
                       if (p) setTxPrice(p.ltp.toString());
                     }}
                     className="mt-1 w-full rounded-xl border border-bronze bg-obsidian px-3 py-2 text-white font-mono font-bold"
                   >
-                    {INITIAL_MARKET_PRICES.map((m) => (
+                    {prices.map((m) => (
                       <option key={m.symbol} value={m.symbol}>
                         {m.symbol} - {m.name}
                       </option>

@@ -22,19 +22,22 @@ import {
   ShieldCheck,
   Scale,
 } from "lucide-react";
-import { INITIAL_MARKET_PRICES, NEPSE_COMPANIES } from "@/lib/market/nepseData";
+import { NEPSE_COMPANIES } from "@/lib/market/nepseData";
 import { generateInstitutionalResearchReport } from "@/lib/ai/institutionalEngine";
-import { InstitutionalResearchReport } from "@/types";
+import { InstitutionalResearchReport, MarketPrice } from "@/types";
 
 interface AIResearchAnalystViewProps {
   initialSymbol?: string;
   onSelectStock?: (symbol: string) => void;
+  marketPrices?: MarketPrice[];
 }
 
 export function AIResearchAnalystView({
   initialSymbol = "NABIL",
   onSelectStock,
+  marketPrices,
 }: AIResearchAnalystViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [selectedSymbol, setSelectedSymbol] = useState<string>(initialSymbol);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"ALL" | "BANKING" | "HYDRO" | "INSURANCE">("ALL");
@@ -46,26 +49,26 @@ export function AIResearchAnalystView({
   }, [initialSymbol]);
 
   const report: InstitutionalResearchReport = useMemo(() => {
-    return generateInstitutionalResearchReport(selectedSymbol);
-  }, [selectedSymbol]);
+    return generateInstitutionalResearchReport(selectedSymbol, prices);
+  }, [selectedSymbol, prices]);
 
   const company = useMemo(() => {
     return NEPSE_COMPANIES.find((c) => c.symbol === selectedSymbol);
   }, [selectedSymbol]);
 
   const stock = useMemo(() => {
-    return INITIAL_MARKET_PRICES.find((s) => s.symbol === selectedSymbol) || INITIAL_MARKET_PRICES[0];
-  }, [selectedSymbol]);
+    return prices.find((s) => s.symbol === selectedSymbol) || prices[0] || ({ symbol: selectedSymbol, name: selectedSymbol, sector: "Others", ltp: 0, change: 0, changePercent: 0, open: 0, high: 0, low: 0, previousClose: 0, volume: 0, turnover: 0, transactions: 0, marketCap: 0, high52: 0, low52: 0, timestamp: new Date().toISOString(), status: "CLOSED" } as MarketPrice);
+  }, [selectedSymbol, prices]);
 
   // Sector peers for valuation comparison
   const sectorPeers = useMemo(() => {
-    return INITIAL_MARKET_PRICES.filter(
+    return prices.filter(
       (s) => s.sector === stock.sector && s.symbol !== stock.symbol
     ).slice(0, 4);
-  }, [stock.sector, stock.symbol]);
+  }, [stock.sector, stock.symbol, prices]);
 
   const filteredSymbols = useMemo(() => {
-    return INITIAL_MARKET_PRICES.filter((s) => {
+    return prices.filter((s) => {
       const matchSearch =
         s.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
         s.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -75,7 +78,7 @@ export function AIResearchAnalystView({
       if (activeTab === "INSURANCE") return s.sector.includes("Insurance");
       return true;
     });
-  }, [searchQuery, activeTab]);
+  }, [searchQuery, activeTab, prices]);
 
   const handlePrint = () => {
     window.print();

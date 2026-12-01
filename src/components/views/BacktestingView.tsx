@@ -22,7 +22,7 @@ import {
   Layers,
   ArrowRight,
 } from "lucide-react";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
+import { MarketPrice } from "@/types";
 
 type BacktestStrategy =
   | "MA_CROSSOVER"
@@ -43,7 +43,12 @@ interface SimulatedTrade {
   exitReason: "TARGET_HIT" | "STOP_LOSS_HIT" | "TIME_EXPIRY";
 }
 
-export function BacktestingView() {
+interface BacktestingViewProps {
+  marketPrices?: MarketPrice[];
+}
+
+export function BacktestingView({ marketPrices }: BacktestingViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [strategy, setStrategy] = useState<BacktestStrategy>("MULTI_AGENT_CONSENSUS");
   const [selectedSymbol, setSelectedSymbol] = useState<string>("NABIL");
   const [initialCapital, setInitialCapital] = useState<number>(500000);
@@ -74,8 +79,8 @@ export function BacktestingView() {
     let currentEquity = initialCapital;
     const equityPoints = [{ point: 0, equity: initialCapital, benchmark: initialCapital }];
 
-    const stock = INITIAL_MARKET_PRICES.find((s) => s.symbol === selectedSymbol) || INITIAL_MARKET_PRICES[0];
-    const basePrice = stock.ltp;
+    const stock = prices.find((s) => s.symbol === selectedSymbol) || prices[0];
+    const basePrice = stock?.ltp || 100;
 
     let wins = 0;
     let grossWinAmount = 0;
@@ -163,6 +168,7 @@ export function BacktestingView() {
     targetProfitPct,
     stopLossPct,
     includeFees,
+    prices,
   ]);
 
   const handleRun = () => {
@@ -264,7 +270,7 @@ export function BacktestingView() {
               onChange={(e) => setSelectedSymbol(e.target.value)}
               className="w-full rounded-xl border border-bronze bg-obsidian px-3 py-2 text-white font-bold"
             >
-              {INITIAL_MARKET_PRICES.slice(0, 10).map((s) => (
+              {prices.slice(0, 10).map((s) => (
                 <option key={s.symbol} value={s.symbol}>
                   {s.symbol} ({s.sector}) — NPR {s.ltp}
                 </option>

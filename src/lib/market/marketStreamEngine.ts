@@ -1,10 +1,9 @@
 // ============================================================================
-// NEPSE Real-Time Market Stream & Simulation Engine
-// Realistic high-frequency tick simulation, Nepal Time clock, order book depth
+// NEPSE Real-Time Market Stream Engine (live data backed)
+// Polls the server's NEPSE live endpoints instead of simulating ticks.
 // ============================================================================
 
 import { MarketPrice, MarketIndex } from "@/types";
-import { INITIAL_MARKET_PRICES, INITIAL_INDICES } from "@/lib/market/nepseData";
 import { soundEngine } from "@/lib/audio/soundEngine";
 import { StoredPriceAlert } from "@/lib/storage/portfolioStorage";
 
@@ -34,17 +33,16 @@ type MarketListener = (prices: MarketPrice[], indices: MarketIndex[], changedSym
 type AlertTriggerListener = (alert: StoredPriceAlert, currentPrice: number) => void;
 
 class MarketStreamEngine {
-  private prices: MarketPrice[] = [...INITIAL_MARKET_PRICES];
-  private indices: MarketIndex[] = [...INITIAL_INDICES];
+  private prices: MarketPrice[] = [];
+  private indices: MarketIndex[] = [];
   private listeners: Set<MarketListener> = new Set();
   private alertListeners: Set<AlertTriggerListener> = new Set();
   private alerts: StoredPriceAlert[] = [];
   private timer: NodeJS.Timeout | null = null;
-  private isSimulationRunning: boolean = true;
-  private simulationSpeedMs: number = 2500;
+  private polling = true;
 
   constructor() {
-    this.startSimulation();
+    this.startPolling();
   }
 
   public getPrices(): MarketPrice[] {
@@ -65,7 +63,6 @@ class MarketStreamEngine {
 
   public subscribe(listener: MarketListener): () => void {
     this.listeners.add(listener);
-    // Initial call
     listener(this.prices, this.indices, []);
     return () => {
       this.listeners.delete(listener);
@@ -79,37 +76,18 @@ class MarketStreamEngine {
     };
   }
 
-  public setSimulationRunning(running: boolean) {
-    this.isSimulationRunning = running;
-    if (!running && this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
-    } else if (running && !this.timer) {
-      this.startSimulation();
-    }
-  }
-
+  // Kept for compatibility; simulation is no longer supported.
+  public setSimulationRunning(_running: boolean) {}
   public getSimulationRunning(): boolean {
-    return this.isSimulationRunning;
+    return false;
   }
+  public setSimulationSpeed(_speed: 1 | 2 | 5) {}
 
-  public setSimulationSpeed(speed: 1 | 2 | 5) {
-    this.simulationSpeedMs = speed === 5 ? 800 : speed === 2 ? 1500 : 2500;
-    if (this.isSimulationRunning) {
-      if (this.timer) clearInterval(this.timer);
-      this.startSimulation();
-    }
-  }
-
-  /**
-   * Calculates realistic 5-level Order Book / Depth around current LTP
-   */
   public getMarketDepth(symbol: string): MarketDepth {
-    const stock = this.getStock(symbol) || this.prices[0];
+    const stock = this.getStock(symbol) || this.prices[0] || ({ symbol, name: symbol, sector: "Others", ltp: 0, change: 0, changePercent: 0, open: 0, high: 0, low: 0, previousClose: 0, volume: 0, turnover: 0, transactions: 0, marketCap: 0, high52: 0, low52: 0, timestamp: new Date().toISOString(), status: "CLOSED" } as MarketPrice);
     const ltp = stock.ltp;
     const baseQty = Math.max(100, Math.floor(stock.volume / 200));
 
-    // Bids (Buy orders below LTP)
     const bids: MarketDepthLevel[] = [];
     let totalBid = 0;
     for (let i = 1; i <= 5; i++) {
@@ -120,7 +98,6 @@ class MarketStreamEngine {
       totalBid += qty;
     }
 
-    // Asks (Sell orders above LTP)
     const asks: MarketDepthLevel[] = [];
     let totalAsk = 0;
     for (let i = 1; i <= 5; i++) {
@@ -140,16 +117,12 @@ class MarketStreamEngine {
     };
   }
 
-  /**
-   * Computes current Nepal Time (UTC + 5:45) and official market session
-   */
   public getSessionStatus(): MarketSessionStatus {
     const now = new Date();
-    // Nepal is UTC+5:45
     const utc = now.getTime() + now.getTimezoneOffset() * 60000;
     const nepTime = new Date(utc + 3600000 * 5.75);
 
-    const day = nepTime.getDay(); // 0 is Sunday, 5 is Friday, 6 is Saturday
+    const day = nepTime.getDay();
     const hours = nepTime.getHours();
     const minutes = nepTime.getMinutes();
     const totalMinutes = hours * 60 + minutes;
@@ -161,9 +134,8 @@ class MarketStreamEngine {
       hour12: true,
     });
 
-    // NEPSE trading: Sunday (0) to Thursday (4)
-    const isTradingDay = day >= 0 && day <= 4;
-    const isPreOpen = isTradingDay && totalMinutes >= 10 * 60 + 30 && totalMinutes < 10 * 60 + 45;
+    // NEPSE trading window per reference: Mon-Fri (day 1..5), 11:00-15:00 NPT
+    const isTradingDay = day >= 1 && day <= 5;
     const isRegular = isTradingDay && totalMinutes >= 11 * 60 && totalMinutes < 15 * 60;
 
     if (isRegular) {
@@ -175,120 +147,80 @@ class MarketStreamEngine {
         label: "REGULAR SESSION (LIVE)",
         nepalTime: `${timeStr} NPT`,
         timeRemaining: `Closes in ${h}h ${m}m`,
-        isSimulatedLive: this.isSimulationRunning,
-      };
-    } else if (isPreOpen) {
-      return {
-        status: "PRE_OPEN",
-        label: "PRE-OPEN SESSION",
-        nepalTime: `${timeStr} NPT`,
-        timeRemaining: "Opens in 15m",
-        isSimulatedLive: this.isSimulationRunning,
-      };
-    } else {
-      return {
-        status: "CLOSED",
-        label: this.isSimulationRunning ? "SIMULATED LIVE SESSION" : "MARKET CLOSED",
-        nepalTime: `${timeStr} NPT`,
-        timeRemaining: "Next session: Sun 11:00 AM",
-        isSimulatedLive: this.isSimulationRunning,
+        isSimulatedLive: false,
       };
     }
+    return {
+      status: "CLOSED",
+      label: "MARKET CLOSED",
+      nepalTime: `${timeStr} NPT`,
+      timeRemaining: "Next session: Mon 11:00 AM",
+      isSimulatedLive: false,
+    };
   }
 
-  private startSimulation() {
+  private startPolling() {
     if (this.timer) clearInterval(this.timer);
-
-    this.timer = setInterval(() => {
-      if (!this.isSimulationRunning) return;
-      this.executeTick();
-    }, this.simulationSpeedMs);
+    const run = () => this.refresh();
+    run();
+    this.timer = setInterval(run, 90_000);
   }
 
-  private executeTick() {
-    // Pick 1 to 3 random stocks to fluctuate realistically
-    const numStocks = Math.floor(Math.random() * 3) + 1;
-    const changedSymbols: { symbol: string; isUp: boolean }[] = [];
+  private async refresh() {
+    if (!this.polling) return;
+    try {
+      const res = await fetch("/api/market/stocks", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      const newPrices: MarketPrice[] = Array.isArray(data.stocks) ? data.stocks : [];
+      if (!newPrices.length) return;
 
-    for (let i = 0; i < numStocks; i++) {
-      const idx = Math.floor(Math.random() * this.prices.length);
-      const stock = this.prices[idx];
+      // ticker for indices
+      try {
+        const tRes = await fetch("/api/market/ticker", { cache: "no-store" });
+        if (tRes.ok) {
+          const tData = await tRes.json();
+          if (Array.isArray(tData.indices)) this.indices = tData.indices;
+        }
+      } catch {
+        // keep previous indices
+      }
 
-      // Subtle fluctuation: -0.4% to +0.5% with slight upward bias
-      const changePercent = (Math.random() - 0.47) * 0.8;
-      const priceDelta = Math.round((stock.ltp * (changePercent / 100)) * 10) / 10;
-      if (priceDelta === 0) continue;
+      const prevMap = new Map(this.prices.map((p) => [p.symbol, p.ltp]));
+      const changedSymbols: { symbol: string; isUp: boolean }[] = [];
+      for (const p of newPrices) {
+        const prev = prevMap.get(p.symbol);
+        if (prev !== undefined && prev !== p.ltp) {
+          changedSymbols.push({ symbol: p.symbol, isUp: p.ltp > prev });
+        }
+      }
 
-      const newLtp = Math.max(10, Math.round((stock.ltp + priceDelta) * 10) / 10);
-      const isUp = newLtp > stock.ltp;
+      this.prices = newPrices;
 
-      const newChange = Math.round((newLtp - stock.previousClose) * 10) / 10;
-      const newChangePercent =
-        Math.round(((newChange / stock.previousClose) * 100) * 100) / 100;
-      const newHigh = Math.max(stock.high, newLtp);
-      const newLow = Math.min(stock.low, newLtp);
-      const tradedQty = Math.floor(Math.random() * 400) + 50;
-      const newVolume = stock.volume + tradedQty;
-      const newTurnover = stock.turnover + tradedQty * newLtp;
-      const newTransactions = stock.transactions + 1;
+      // alert checking
+      for (const p of newPrices) {
+        this.checkAlerts(p.symbol, p.ltp);
+      }
 
-      this.prices[idx] = {
-        ...stock,
-        ltp: newLtp,
-        change: newChange,
-        changePercent: newChangePercent,
-        high: newHigh,
-        low: newLow,
-        volume: newVolume,
-        turnover: newTurnover,
-        transactions: newTransactions,
-        timestamp: new Date().toISOString(),
-      };
+      if (changedSymbols.length > 0) {
+        soundEngine.playTick(changedSymbols[0].isUp);
+      }
 
-      changedSymbols.push({ symbol: stock.symbol, isUp });
-
-      // Play subtle tick audio
-      soundEngine.playTick(isUp);
-
-      // Check price alerts
-      this.checkAlerts(stock.symbol, newLtp);
-    }
-
-    // Slightly adjust NEPSE index to mirror market flow
-    if (changedSymbols.length > 0) {
-      const upCount = changedSymbols.filter((c) => c.isUp).length;
-      const indexDrift = (upCount - (changedSymbols.length - upCount)) * 0.45;
-      const nepse = this.indices[0];
-      const newNepse = Math.round((nepse.current + indexDrift) * 100) / 100;
-      const nepseChange = Math.round((newNepse - 2750.0) * 100) / 100;
-      const nepsePct = Math.round(((nepseChange / 2750.0) * 100) * 100) / 100;
-
-      this.indices[0] = {
-        ...nepse,
-        current: newNepse,
-        change: nepseChange,
-        changePercent: nepsePct,
-      };
-
-      // Notify all listeners
       this.listeners.forEach((listener) => {
         listener([...this.prices], [...this.indices], changedSymbols);
       });
+    } catch {
+      // keep previous
     }
   }
 
   private checkAlerts(symbol: string, currentPrice: number) {
     if (!this.alerts || this.alerts.length === 0) return;
-
     this.alerts.forEach((alert) => {
       if (alert.symbol.toUpperCase() === symbol.toUpperCase() && !alert.triggered) {
         let isTriggered = false;
-        if (alert.condition === "ABOVE" && currentPrice >= alert.targetPrice) {
-          isTriggered = true;
-        } else if (alert.condition === "BELOW" && currentPrice <= alert.targetPrice) {
-          isTriggered = true;
-        }
-
+        if (alert.condition === "ABOVE" && currentPrice >= alert.targetPrice) isTriggered = true;
+        else if (alert.condition === "BELOW" && currentPrice <= alert.targetPrice) isTriggered = true;
         if (isTriggered) {
           alert.triggered = true;
           soundEngine.playAlert();

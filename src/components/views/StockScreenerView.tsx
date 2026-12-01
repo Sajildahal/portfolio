@@ -9,20 +9,23 @@ import {
   Download,
   RotateCcw,
 } from "lucide-react";
-import { INITIAL_MARKET_PRICES, NEPSE_COMPANIES } from "@/lib/market/nepseData";
+import { NEPSE_COMPANIES } from "@/lib/market/nepseData";
+import { MarketPrice } from "@/types";
 
 interface StockScreenerViewProps {
   onSelectStock: (symbol: string) => void;
+  marketPrices?: MarketPrice[];
 }
 
-export function StockScreenerView({ onSelectStock }: StockScreenerViewProps) {
+export function StockScreenerView({ onSelectStock, marketPrices }: StockScreenerViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [maxPE, setMaxPE] = useState<number>(35);
   const [minROE, setMinROE] = useState<number>(8);
   const [minTurnoverCr, setMinTurnoverCr] = useState<number>(2);
   const [filterBullishOnly, setFilterBullishOnly] = useState<boolean>(false);
 
   const screenedStocks = useMemo(() => {
-    return INITIAL_MARKET_PRICES.filter((stock) => {
+    return prices.filter((stock) => {
       const comp = NEPSE_COMPANIES.find((c) => c.symbol === stock.symbol);
       const pe = comp?.pe || 999;
       const roe = comp?.roe || 0;
@@ -35,7 +38,7 @@ export function StockScreenerView({ onSelectStock }: StockScreenerViewProps) {
 
       return matchesPE && matchesROE && matchesTurnover && matchesTrend;
     });
-  }, [maxPE, minROE, minTurnoverCr, filterBullishOnly]);
+  }, [maxPE, minROE, minTurnoverCr, filterBullishOnly, prices]);
 
   return (
     <div className="space-y-6">

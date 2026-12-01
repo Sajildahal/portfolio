@@ -4,7 +4,7 @@
 // ============================================================================
 
 import { AIRecommendation, MarketPrice, SignalType } from "@/types";
-import { generateHistoricalCandles, INITIAL_MARKET_PRICES, NEPSE_COMPANIES } from "@/lib/market/nepseData";
+import { generateHistoricalCandles, NEPSE_COMPANIES } from "@/lib/market/nepseData";
 import {
   calculateBollingerBands,
   calculateEMA,
@@ -20,9 +20,8 @@ export function generateStockAIRecommendation(
 ): AIRecommendation {
   const stock =
     stockPrice ||
-    INITIAL_MARKET_PRICES.find((s) => s.symbol === symbol) ||
-    INITIAL_MARKET_PRICES[0];
-  const company = NEPSE_COMPANIES.find((c) => c.symbol === stock.symbol);
+    ({ symbol, name: symbol, sector: "Others", ltp: 0, change: 0, changePercent: 0, open: 0, high: 0, low: 0, previousClose: 0, volume: 0, turnover: 0, transactions: 0, marketCap: 0, high52: 0, low52: 0, timestamp: new Date().toISOString(), status: "CLOSED" } as MarketPrice);
+  const company = NEPSE_COMPANIES.find((c) => c.symbol === stock.symbol) || NEPSE_COMPANIES[0];
 
   const candles = generateHistoricalCandles(stock.symbol, 60);
   const closes = candles.map((c) => c.close);
@@ -144,6 +143,6 @@ export function generateStockAIRecommendation(
   };
 }
 
-export function getAllAIRecommendations(stocks: MarketPrice[] = INITIAL_MARKET_PRICES): AIRecommendation[] {
+export function getAllAIRecommendations(stocks: MarketPrice[] = []): AIRecommendation[] {
   return stocks.map((stock) => generateStockAIRecommendation(stock.symbol, stock));
 }

@@ -25,9 +25,9 @@ import {
   Crosshair,
   Compass,
 } from "lucide-react";
-import { INITIAL_INDICES, INITIAL_MARKET_PRICES, generateHistoricalCandles } from "@/lib/market/nepseData";
+import { generateHistoricalCandles } from "@/lib/market/nepseData";
 import { calculateSMA } from "@/lib/quantitative/indicators";
-import { PortfolioSummary, Holding } from "@/types";
+import { PortfolioSummary, Holding, MarketPrice, MarketIndex } from "@/types";
 import { TabKey } from "../Sidebar";
 import { CandlestickChart } from "@/components/charts/CandlestickChart";
 import { MarketHeatmap } from "@/components/widgets/MarketHeatmap";
@@ -38,6 +38,8 @@ interface DashboardViewProps {
   holdings: Holding[];
   onNavigate: (tab: TabKey) => void;
   onSelectStock: (symbol: string) => void;
+  marketPrices?: MarketPrice[];
+  marketIndices?: MarketIndex[];
 }
 
 export function DashboardView({
@@ -45,11 +47,15 @@ export function DashboardView({
   holdings,
   onNavigate,
   onSelectStock,
+  marketPrices,
+  marketIndices,
 }: DashboardViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
+  const indices = marketIndices && marketIndices.length ? marketIndices : [];
   const [activePreviewSymbol, setActivePreviewSymbol] = useState<string>("NABIL");
 
-  const nepseIndex = INITIAL_INDICES[0];
-  const sensitiveIndex = INITIAL_INDICES[1];
+  const nepseIndex = indices[0] || { current: 0, change: 0, changePercent: 0 };
+  const sensitiveIndex = indices[1] || { current: 0, change: 0, changePercent: 0 };
 
   const previewCandles = useMemo(() => {
     return generateHistoricalCandles(activePreviewSymbol, 35);
@@ -60,22 +66,22 @@ export function DashboardView({
   const previewSMA50 = useMemo(() => calculateSMA(previewCloses, 50), [previewCloses]);
 
   const topGainers = useMemo(() => {
-    return [...INITIAL_MARKET_PRICES]
+    return [...prices]
       .sort((a, b) => b.changePercent - a.changePercent)
       .slice(0, 5);
-  }, []);
+  }, [prices]);
 
   const topLosers = useMemo(() => {
-    return [...INITIAL_MARKET_PRICES]
+    return [...prices]
       .sort((a, b) => a.changePercent - b.changePercent)
       .slice(0, 5);
-  }, []);
+  }, [prices]);
 
   const topTurnover = useMemo(() => {
-    return [...INITIAL_MARKET_PRICES]
+    return [...prices]
       .sort((a, b) => b.turnover - a.turnover)
       .slice(0, 5);
-  }, []);
+  }, [prices]);
 
   return (
     <div className="space-y-6">
@@ -399,7 +405,7 @@ export function DashboardView({
       </div>
 
       {/* Market Heatmap Widget */}
-      <MarketHeatmap onSelectStock={onSelectStock} />
+      <MarketHeatmap onSelectStock={onSelectStock} marketPrices={prices} />
 
       {/* Institutional Floorsheet & Broker Clearing Pulse */}
       <div className="rounded-2xl border border-bronze bg-charcoal p-5 space-y-4 shadow-xl">

@@ -13,18 +13,21 @@ import {
   Lock,
   Layers,
 } from "lucide-react";
-import { Holding } from "@/types";
+import { Holding, MarketPrice } from "@/types";
 import { analyzeSmartExit } from "@/lib/ai/institutionalEngine";
 
 interface SmartExitAdvisorViewProps {
   holdings: Holding[];
   onSelectStock: (symbol: string) => void;
+  marketPrices?: MarketPrice[];
 }
 
 export function SmartExitAdvisorView({
   holdings,
   onSelectStock,
+  marketPrices,
 }: SmartExitAdvisorViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [selectedSymbol, setSelectedSymbol] = useState<string>(
     holdings[0]?.symbol || "NABIL"
   );
@@ -32,7 +35,11 @@ export function SmartExitAdvisorView({
   const activeHolding =
     holdings.find((h) => h.symbol === selectedSymbol) || holdings[0];
 
-  const exitAnalysis = activeHolding ? analyzeSmartExit(activeHolding) : null;
+  const activePrice = activeHolding
+    ? prices.find((s) => s.symbol === activeHolding.symbol) || prices[0]
+    : undefined;
+
+  const exitAnalysis = activeHolding ? analyzeSmartExit(activeHolding, activePrice) : null;
 
   return (
     <div className="space-y-6">
@@ -62,7 +69,8 @@ export function SmartExitAdvisorView({
           {/* Holding Selector Ribbon */}
           <div className="flex items-center space-x-2 overflow-x-auto pb-1 text-xs font-semibold">
             {holdings.map((h) => {
-              const analysis = analyzeSmartExit(h);
+              const price = prices.find((s) => s.symbol === h.symbol);
+              const analysis = analyzeSmartExit(h, price);
               return (
                 <button
                   key={h.symbol}

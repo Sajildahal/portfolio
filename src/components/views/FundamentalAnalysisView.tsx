@@ -17,13 +17,16 @@ import {
   ShieldCheck,
   Award,
 } from "lucide-react";
-import { NEPSE_COMPANIES, INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
+import { NEPSE_COMPANIES } from "@/lib/market/nepseData";
+import { MarketPrice } from "@/types";
 
 interface FundamentalAnalysisViewProps {
   initialSymbol?: string;
+  marketPrices?: MarketPrice[];
 }
 
-export function FundamentalAnalysisView({ initialSymbol = "NABIL" }: FundamentalAnalysisViewProps) {
+export function FundamentalAnalysisView({ initialSymbol = "NABIL", marketPrices }: FundamentalAnalysisViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [selectedSymbol, setSelectedSymbol] = useState(initialSymbol);
 
   useEffect(() => {
@@ -35,8 +38,9 @@ export function FundamentalAnalysisView({ initialSymbol = "NABIL" }: Fundamental
   const company =
     NEPSE_COMPANIES.find((c) => c.symbol === selectedSymbol) || NEPSE_COMPANIES[0];
   const stockPrice =
-    INITIAL_MARKET_PRICES.find((s) => s.symbol === selectedSymbol) ||
-    INITIAL_MARKET_PRICES[0];
+    (prices.find((s) => s.symbol === selectedSymbol) ||
+      prices[0] ||
+      ({ ltp: 0, change: 0, changePercent: 0 } as MarketPrice));
 
   // Financial health composite scores
   const healthScore = Math.min(95, Math.max(50, Math.round(company.roe * 3 + company.eps * 0.8)));

@@ -3,19 +3,30 @@ import {
   computePortfolioHoldings,
   getSeedTransactions,
 } from "@/lib/portfolio/portfolioEngine";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
+import { getLiveMarketPrices } from "@/lib/market/nepseMarket";
 import { Transaction } from "@/types";
 
 // In-memory persistent transactional store for application runtime
 let memoryTransactions: Transaction[] = [...getSeedTransactions()];
 
+async function loadPrices() {
+  try {
+    const live = await getLiveMarketPrices();
+    if (live && live.length) return live;
+  } catch {
+    // fall back
+  }
+  return [];
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const method = (searchParams.get("accounting") || "WACC") as "WACC" | "FIFO";
 
+  const prices = await loadPrices();
   const { holdings, summary } = computePortfolioHoldings(
     memoryTransactions,
-    INITIAL_MARKET_PRICES,
+    prices,
     method
   );
 
@@ -38,9 +49,10 @@ export async function POST(request: Request) {
 
     memoryTransactions.unshift(newTx);
 
+    const prices = await loadPrices();
     const { holdings, summary } = computePortfolioHoldings(
       memoryTransactions,
-      INITIAL_MARKET_PRICES,
+      prices,
       "WACC"
     );
 

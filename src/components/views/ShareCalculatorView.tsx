@@ -22,9 +22,14 @@ import {
   calculatePositionSize,
   DEFAULT_FEE_SCHEDULE,
 } from "@/lib/financial/nepseFeeEngine";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
+import { MarketPrice } from "@/types";
 
-export function ShareCalculatorView() {
+interface ShareCalculatorViewProps {
+  marketPrices?: MarketPrice[];
+}
+
+export function ShareCalculatorView({ marketPrices }: ShareCalculatorViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [activeTab, setActiveTab] = useState<"buy" | "sell" | "breakeven" | "bonus" | "rights" | "position">("buy");
 
   // Buy State
@@ -150,12 +155,12 @@ export function ShareCalculatorView() {
                   value={buySymbol}
                   onChange={(e) => {
                     setBuySymbol(e.target.value);
-                    const p = INITIAL_MARKET_PRICES.find((m) => m.symbol === e.target.value);
+                    const p = prices.find((m) => m.symbol === e.target.value);
                     if (p) setBuyPrice(p.ltp.toString());
                   }}
                   className="w-full rounded-xl border border-bronze bg-obsidian px-3 py-2 text-white"
                 >
-                  {INITIAL_MARKET_PRICES.map((m) => (
+                  {prices.map((m) => (
                     <option key={m.symbol} value={m.symbol}>
                       {m.symbol} - {m.name}
                     </option>

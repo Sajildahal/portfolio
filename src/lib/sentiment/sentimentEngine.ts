@@ -4,7 +4,6 @@
 // ============================================================================
 
 import { MarketPrice, MarketSentiment } from "@/types";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
 
 export interface UnusualActivityAlert {
   id: string;
@@ -18,7 +17,7 @@ export interface UnusualActivityAlert {
   timestamp: string;
 }
 
-export function computeMarketSentiment(stocks: MarketPrice[] = INITIAL_MARKET_PRICES): MarketSentiment {
+export function computeMarketSentiment(stocks: MarketPrice[] = []): MarketSentiment {
   let advancers = 0;
   let decliners = 0;
   let totalUpVolume = 0;
@@ -65,7 +64,7 @@ export function computeMarketSentiment(stocks: MarketPrice[] = INITIAL_MARKET_PR
   };
 }
 
-export function detectUnusualActivity(stocks: MarketPrice[] = INITIAL_MARKET_PRICES): UnusualActivityAlert[] {
+export function detectUnusualActivity(stocks: MarketPrice[] = []): UnusualActivityAlert[] {
   const alerts: UnusualActivityAlert[] = [
     {
       id: "alert-1",

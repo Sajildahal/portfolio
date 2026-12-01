@@ -60,7 +60,7 @@ export function OrderPadModal({
   }, [initialSymbol, initialType, isOpen]);
 
   const stock = useMemo(() => {
-    return marketPrices.find((s) => s.symbol === symbol) || marketPrices[0];
+    return marketPrices.find((s) => s.symbol === symbol) || marketPrices[0] || ({ symbol, name: symbol, sector: "Others", ltp: 0, change: 0, changePercent: 0, open: 0, high: 0, low: 0, previousClose: 0, volume: 0, turnover: 0, transactions: 0, marketCap: 0, high52: 0, low52: 0, timestamp: new Date().toISOString(), status: "CLOSED" } as MarketPrice);
   }, [marketPrices, symbol]);
 
   const currentHolding = useMemo(() => {

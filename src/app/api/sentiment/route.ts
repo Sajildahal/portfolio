@@ -3,11 +3,18 @@ import {
   computeMarketSentiment,
   detectUnusualActivity,
 } from "@/lib/sentiment/sentimentEngine";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
+import { getLiveMarketPrices } from "@/lib/market/nepseMarket";
 
 export async function GET() {
-  const sentiment = computeMarketSentiment(INITIAL_MARKET_PRICES);
-  const unusualAlerts = detectUnusualActivity(INITIAL_MARKET_PRICES);
+  let prices: any[] = [];
+  try {
+    const live = await getLiveMarketPrices();
+    if (live && live.length) prices = live;
+  } catch {
+    // fall back to static
+  }
+  const sentiment = computeMarketSentiment(prices);
+  const unusualAlerts = detectUnusualActivity(prices);
 
   return NextResponse.json({
     sentiment,
