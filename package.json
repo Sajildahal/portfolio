@@ -10,9 +10,12 @@
     "test": "node scripts/run-tests.mjs && node scripts/test-floorsheet.mjs"
   },
   "dependencies": {
+    "@types/pg": "^8.23.1",
     "clsx": "^2.1.1",
+    "ioredis": "^6.1.0",
     "lucide-react": "^0.468.0",
     "next": "^15.1.0",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.0",

@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { ScannerResult, ScannerType, MarketPrice } from "@/types";
-import { generateHistoricalCandles, INITIAL_MARKET_PRICES, NEPSE_COMPANIES } from "@/lib/market/nepseData";
+import { generateHistoricalCandles, NEPSE_COMPANIES } from "@/lib/market/nepseData";
 import {
   calculateBollingerBands,
   calculateEMA,
@@ -15,7 +15,7 @@ import {
 
 export function runQuantitativeScanner(
   scannerType: ScannerType,
-  stocks: MarketPrice[] = INITIAL_MARKET_PRICES
+  stocks: MarketPrice[] = []
 ): ScannerResult[] {
   const results: ScannerResult[] = [];
 

@@ -28,14 +28,14 @@ import {
   Calendar,
   Check,
 } from "lucide-react";
-import { AIRecommendation, Holding } from "@/types";
+import { AIRecommendation, Holding, MarketPrice } from "@/types";
 import { getAllAIRecommendations } from "@/lib/ai/recommendationEngine";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
 import { simulateAveraging } from "@/lib/portfolio/portfolioEngine";
 
 interface AIIntelligenceViewProps {
   holdings: Holding[];
   onSelectStock: (symbol: string) => void;
+  marketPrices?: MarketPrice[];
 }
 
 interface HistoricalRecommendationRecord {
@@ -61,8 +61,9 @@ const HISTORICAL_RECOMMENDATION_LOG: HistoricalRecommendationRecord[] = [
   { id: "rec-8", date: "2026-11-20", symbol: "NICA", recommendation: "AVOID", entryPrice: 410, exitOrCurrentPrice: 395, outcomePercent: -3.65, status: "PROFITABLE", sector: "Commercial Banks" },
 ];
 
-export function AIIntelligenceView({ holdings, onSelectStock }: AIIntelligenceViewProps) {
-  const recommendations = getAllAIRecommendations(INITIAL_MARKET_PRICES);
+export function AIIntelligenceView({ holdings, onSelectStock, marketPrices }: AIIntelligenceViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
+  const recommendations = getAllAIRecommendations(prices);
   const [selectedSymbol, setSelectedSymbol] = useState<string>("NABIL");
   const [activeTab, setActiveTab] = useState<"decision-matrix" | "historical-tracker">("decision-matrix");
 

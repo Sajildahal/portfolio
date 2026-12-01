@@ -18,7 +18,7 @@ import {
   Bookmark,
   Check,
 } from "lucide-react";
-import { INITIAL_MARKET_PRICES, NEPSE_COMPANIES } from "@/lib/market/nepseData";
+import { NEPSE_COMPANIES } from "@/lib/market/nepseData";
 import { generateStockAIRecommendation } from "@/lib/ai/recommendationEngine";
 import { computeNeuralConsensus } from "@/lib/ai/nepseAiAdvanceEngine";
 import { marketStream } from "@/lib/market/marketStreamEngine";
@@ -43,7 +43,7 @@ export function StockDetailModal({
 
   const stock = useMemo(() => {
     if (!symbol) return null;
-    return marketStream.getStock(symbol) || INITIAL_MARKET_PRICES.find((s) => s.symbol === symbol);
+    return marketStream.getStock(symbol);
   }, [symbol]);
 
   const company = useMemo(() => {

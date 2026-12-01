@@ -18,7 +18,6 @@ import {
   Sliders,
   Zap,
 } from "lucide-react";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
 import { WatchlistItem, MarketPrice } from "@/types";
 import {
   loadStoredWatchlist,
@@ -34,7 +33,7 @@ interface WatchlistViewProps {
 export function WatchlistView({
   onSelectStock,
   onOpenOrderPad,
-  marketPrices = INITIAL_MARKET_PRICES,
+  marketPrices = [],
 }: WatchlistViewProps) {
   const [activeWatchlist, setActiveWatchlist] = useState<string>("Core Growth");
   const [watchlists, setWatchlists] = useState<string[]>([
@@ -126,8 +125,8 @@ export function WatchlistView({
       {/* Watchlist Items Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {items.map((item) => {
-          const stock = marketPrices.find((s) => s.symbol === item.symbol) || marketPrices[0];
-          const currentPrice = stock.ltp;
+          const stock = marketPrices.find((s) => s.symbol === item.symbol) || marketPrices[0] || ({ ltp: 0 } as MarketPrice);
+          const currentPrice = stock.ltp || 0;
           const targetDist = item.targetPrice
             ? Math.round(((item.targetPrice - currentPrice) / currentPrice) * 1000) / 10
             : null;

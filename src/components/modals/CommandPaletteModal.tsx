@@ -29,8 +29,8 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
 import { TabKey } from "@/components/Sidebar";
+import { MarketPrice } from "@/types";
 
 interface CommandPaletteModalProps {
   isOpen: boolean;
@@ -38,6 +38,7 @@ interface CommandPaletteModalProps {
   onNavigateTab: (tab: TabKey) => void;
   onSelectStock: (symbol: string) => void;
   onOpenOrderPad: (symbol?: string, type?: "BUY" | "SELL") => void;
+  marketPrices?: MarketPrice[];
 }
 
 export function CommandPaletteModal({
@@ -46,7 +47,9 @@ export function CommandPaletteModal({
   onNavigateTab,
   onSelectStock,
   onOpenOrderPad,
+  marketPrices,
 }: CommandPaletteModalProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -100,12 +103,12 @@ export function CommandPaletteModal({
 
   // Filtered Stocks
   const matchingStocks = useMemo(() => {
-    if (!query.trim()) return INITIAL_MARKET_PRICES.slice(0, 6);
+    if (!query.trim()) return prices.slice(0, 6);
     const q = query.toLowerCase();
-    return INITIAL_MARKET_PRICES.filter(
+    return prices.filter(
       (s) => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)
     ).slice(0, 8);
-  }, [query]);
+  }, [query, prices]);
 
   // Filtered Tools
   const matchingTools = useMemo(() => {

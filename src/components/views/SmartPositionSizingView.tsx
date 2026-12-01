@@ -14,27 +14,32 @@ import {
   Info,
   CheckCircle2,
 } from "lucide-react";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
+import { MarketPrice } from "@/types";
 import { calculateBuy, calculateSell, calculateBreakEvenPrice } from "@/lib/financial/nepseFeeEngine";
 
-export function SmartPositionSizingView() {
+interface SmartPositionSizingViewProps {
+  marketPrices?: MarketPrice[];
+}
+
+export function SmartPositionSizingView({ marketPrices }: SmartPositionSizingViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [totalCapital, setTotalCapital] = useState<number>(1000000);
   const [riskPercent, setRiskPercent] = useState<number>(1.5);
   const [selectedSymbol, setSelectedSymbol] = useState<string>("NABIL");
-  
-  const currentStock = useMemo(() => {
-    return INITIAL_MARKET_PRICES.find((s) => s.symbol === selectedSymbol) || INITIAL_MARKET_PRICES[0];
-  }, [selectedSymbol]);
 
-  const [entryPrice, setEntryPrice] = useState<number>(currentStock.ltp);
+  const currentStock = useMemo(() => {
+    return prices.find((s) => s.symbol === selectedSymbol) || prices[0] || ({ ltp: 0 } as MarketPrice);
+  }, [selectedSymbol, prices]);
+
+  const [entryPrice, setEntryPrice] = useState<number>(currentStock.ltp || 0);
   const [stopLossPrice, setStopLossPrice] = useState<number>(Math.round(currentStock.ltp * 0.94));
   const [targetPrice, setTargetPrice] = useState<number>(Math.round(currentStock.ltp * 1.12));
 
   // Sync entry price when selected symbol changes
   const handleSelectSymbol = (sym: string) => {
     setSelectedSymbol(sym);
-    const stock = INITIAL_MARKET_PRICES.find((s) => s.symbol === sym) || INITIAL_MARKET_PRICES[0];
-    setEntryPrice(stock.ltp);
+    const stock = prices.find((s) => s.symbol === sym) || prices[0] || ({ ltp: 0 } as MarketPrice);
+    setEntryPrice(stock.ltp || 0);
     setStopLossPrice(Math.round(stock.ltp * 0.94));
     setTargetPrice(Math.round(stock.ltp * 1.12));
   };

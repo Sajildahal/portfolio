@@ -15,13 +15,15 @@ import {
 } from "lucide-react";
 import { ScannerType, ScannerResult } from "@/types";
 import { runQuantitativeScanner } from "@/lib/quantitative/scanners";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
+import { MarketPrice } from "@/types";
 
 interface TradingToolsViewProps {
   onSelectStock: (symbol: string) => void;
+  marketPrices?: MarketPrice[];
 }
 
-export function TradingToolsView({ onSelectStock }: TradingToolsViewProps) {
+export function TradingToolsView({ onSelectStock, marketPrices }: TradingToolsViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [selectedScanner, setSelectedScanner] = useState<ScannerType>("CONSOLIDATING_UP_BREAKOUT");
 
   const scannerTabs: Array<{ key: ScannerType; title: string; subtitle: string }> = [
@@ -72,7 +74,7 @@ export function TradingToolsView({ onSelectStock }: TradingToolsViewProps) {
     },
   ];
 
-  const results: ScannerResult[] = runQuantitativeScanner(selectedScanner, INITIAL_MARKET_PRICES);
+  const results: ScannerResult[] = runQuantitativeScanner(selectedScanner, prices);
 
   return (
     <div className="space-y-6">

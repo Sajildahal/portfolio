@@ -22,7 +22,7 @@ import {
   ArrowDownRight,
   Zap,
 } from "lucide-react";
-import { INITIAL_MARKET_PRICES, generateHistoricalCandles } from "@/lib/market/nepseData";
+import { generateHistoricalCandles } from "@/lib/market/nepseData";
 import {
   calculateBollingerBands,
   calculateEMA,
@@ -47,7 +47,7 @@ export function TechnicalAnalysisView({
   initialSymbol = "NABIL",
   onSelectStock,
   onOpenOrderPad,
-  marketPrices = INITIAL_MARKET_PRICES,
+  marketPrices = [],
 }: TechnicalAnalysisViewProps) {
   const [selectedSymbol, setSelectedSymbol] = useState(initialSymbol);
   const [chartType, setChartType] = useState<ChartType>("candlestick");
@@ -73,7 +73,8 @@ export function TechnicalAnalysisView({
   const stock = useMemo(() => {
     return (
       marketPrices.find((s) => s.symbol === selectedSymbol) ||
-      marketPrices[0]
+      marketPrices[0] ||
+      ({ symbol: selectedSymbol, name: selectedSymbol, sector: "Others", ltp: 0, change: 0, changePercent: 0, open: 0, high: 0, low: 0, previousClose: 0, volume: 0, turnover: 0, transactions: 0, marketCap: 0, high52: 0, low52: 0, timestamp: new Date().toISOString(), status: "CLOSED" } as MarketPrice)
     );
   }, [marketPrices, selectedSymbol]);
 

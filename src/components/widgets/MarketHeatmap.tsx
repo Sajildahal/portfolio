@@ -1,23 +1,24 @@
 "use client";
 
 import React, { useState } from "react";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
-import { Sector } from "@/types";
+import { Sector, MarketPrice } from "@/types";
 import { LayoutGrid } from "lucide-react";
 
 interface MarketHeatmapProps {
   onSelectStock: (symbol: string) => void;
+  marketPrices?: MarketPrice[];
 }
 
-export function MarketHeatmap({ onSelectStock }: MarketHeatmapProps) {
+export function MarketHeatmap({ onSelectStock, marketPrices }: MarketHeatmapProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [metric, setMetric] = useState<"turnover" | "volume">("turnover");
   const [selectedSector, setSelectedSector] = useState<string>("ALL");
 
   const sectors: Sector[] = Array.from(
-    new Set(INITIAL_MARKET_PRICES.map((s) => s.sector))
+    new Set(prices.map((s) => s.sector))
   );
 
-  const filtered = INITIAL_MARKET_PRICES.filter(
+  const filtered = prices.filter(
     (s) => selectedSector === "ALL" || s.sector === selectedSector
   );
 

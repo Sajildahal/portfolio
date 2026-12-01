@@ -74,7 +74,6 @@ export function Navbar({
   const [showNotifications, setShowNotifications] = useState(false);
   const [userTier, setUserTier] = useState<"free" | "pro" | "premium">("free");
   const [isMuted, setIsMuted] = useState(false);
-  const [isSimRunning, setIsSimRunning] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [sessionStatus, setSessionStatus] = useState<MarketSessionStatus>(() =>
     marketStream.getSessionStatus()
@@ -91,7 +90,6 @@ export function Navbar({
     setMounted(true);
     setUserTier(loadUserTier());
     setIsMuted(soundEngine.getMuted());
-    setIsSimRunning(marketStream.getSimulationRunning());
     setSessionStatus(marketStream.getSessionStatus());
 
     const clockTimer = setInterval(() => {
@@ -140,12 +138,6 @@ export function Navbar({
     soundEngine.setMuted(next);
   };
 
-  const toggleSimulation = () => {
-    const next = !isSimRunning;
-    setIsSimRunning(next);
-    marketStream.setSimulationRunning(next);
-  };
-
   // Filter stocks for quick search dropdown
   const searchResults = searchQuery.trim()
     ? marketPrices
@@ -178,8 +170,6 @@ export function Navbar({
               className={`inline-block h-2 w-2 rounded-full ${
                 sessionStatus.status === "REGULAR"
                   ? "bg-emerald-500 animate-ping"
-                  : isSimRunning
-                  ? "bg-amber-400 animate-pulse"
                   : "bg-slate-500"
               }`}
             />
@@ -245,25 +235,6 @@ export function Navbar({
 
         {/* Right Session Clock & Toggles */}
         <div className="flex items-center space-x-3 text-slate-400 font-sans text-xs">
-          {/* Simulation Toggle */}
-          <button
-            onClick={toggleSimulation}
-            title={isSimRunning ? "Pause Live Ticks" : "Resume Live Ticks"}
-            className="flex items-center space-x-1 rounded bg-obsidian px-2 py-0.5 text-[10px] text-slate-300 hover:text-gold border border-bronze/50"
-          >
-            {isSimRunning ? (
-              <>
-                <Pause className="h-3 w-3 text-emerald-400" />
-                <span className="font-mono text-emerald-400">STREAM ON</span>
-              </>
-            ) : (
-              <>
-                <Play className="h-3 w-3 text-amber-400" />
-                <span className="font-mono text-amber-400">PAUSED</span>
-              </>
-            )}
-          </button>
-
           {/* Audio Sound Toggle */}
           <button
             onClick={toggleSound}

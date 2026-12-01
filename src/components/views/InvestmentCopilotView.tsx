@@ -23,15 +23,15 @@ import {
   Building2,
   Cpu,
 } from "lucide-react";
-import { CopilotMessage, Holding, PortfolioSummary } from "@/types";
+import { CopilotMessage, Holding, PortfolioSummary, MarketPrice } from "@/types";
 import { computeStockIntelligenceScore, analyzeSmartExit, diagnosePortfolioDoctor } from "@/lib/ai/institutionalEngine";
 import { computeNeuralConsensus, runMonteCarloSimulation, analyzeSmartMoneyFlow } from "@/lib/ai/nepseAiAdvanceEngine";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
 
 interface InvestmentCopilotViewProps {
   holdings: Holding[];
   summary: PortfolioSummary;
   onSelectStock?: (symbol: string) => void;
+  marketPrices?: MarketPrice[];
 }
 
 const PRESET_QUERIES = [
@@ -65,7 +65,9 @@ export function InvestmentCopilotView({
   holdings,
   summary,
   onSelectStock,
+  marketPrices,
 }: InvestmentCopilotViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [messages, setMessages] = useState<CopilotMessage[]>([
     {
       id: "intro-1",
@@ -118,13 +120,13 @@ export function InvestmentCopilotView({
     const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
     // 1. Check for stock symbol query (e.g., NABIL, GBIME, SHIVM, CHCL, CIT, NTC, etc.)
-    const foundStock = INITIAL_MARKET_PRICES.find(
+    const foundStock = prices.find(
       (s) => q.includes(s.symbol.toLowerCase()) || q.includes(s.name.toLowerCase())
     );
 
     if (foundStock) {
       const sym = foundStock.symbol;
-      const consensus = computeNeuralConsensus(sym);
+      const consensus = computeNeuralConsensus(sym, prices);
       const mc = consensus.monteCarloForecast;
       const flow = consensus.smartMoneyFlow;
 
@@ -158,8 +160,8 @@ The 5-Agent Neural Consensus assigns an overall score of ${consensus.overallCons
 
     // 2. Broker 58 / Institutional flow query
     if (q.includes("broker") || q.includes("smart money") || q.includes("block") || q.includes("accumulation") || q.includes("flow")) {
-      const topFlowNabil = analyzeSmartMoneyFlow("NABIL");
-      const topFlowShivm = analyzeSmartMoneyFlow("SHIVM");
+      const topFlowNabil = analyzeSmartMoneyFlow("NABIL", prices);
+      const topFlowShivm = analyzeSmartMoneyFlow("SHIVM", prices);
 
       return {
         id: "c-" + Date.now(),

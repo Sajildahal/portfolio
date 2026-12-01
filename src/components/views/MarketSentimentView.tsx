@@ -12,15 +12,17 @@ import {
   Flame,
 } from "lucide-react";
 import { computeMarketSentiment, detectUnusualActivity } from "@/lib/sentiment/sentimentEngine";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
+import { MarketPrice } from "@/types";
 
 interface MarketSentimentViewProps {
   onSelectStock: (symbol: string) => void;
+  marketPrices?: MarketPrice[];
 }
 
-export function MarketSentimentView({ onSelectStock }: MarketSentimentViewProps) {
-  const sentiment = computeMarketSentiment(INITIAL_MARKET_PRICES);
-  const alerts = detectUnusualActivity(INITIAL_MARKET_PRICES);
+export function MarketSentimentView({ onSelectStock, marketPrices }: MarketSentimentViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
+  const sentiment = computeMarketSentiment(prices);
+  const alerts = detectUnusualActivity(prices);
 
   return (
     <div className="space-y-6">

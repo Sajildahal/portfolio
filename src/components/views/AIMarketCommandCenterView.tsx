@@ -28,7 +28,7 @@ import {
   ChevronRight,
   Filter,
 } from "lucide-react";
-import { INITIAL_INDICES, INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
+
 import { MarketPrice } from "@/types";
 
 interface AIMarketCommandCenterViewProps {
@@ -42,9 +42,9 @@ export function AIMarketCommandCenterView({
   onSelectStock,
   onOpenOrderPad,
   onNavigateTab,
-  marketPrices = INITIAL_MARKET_PRICES,
+  marketPrices = [],
 }: AIMarketCommandCenterViewProps) {
-  const nepseIndex = INITIAL_INDICES[0];
+  const nepseIndex = { current: 0, change: 0, changePercent: 0 };
   const [selectedSector, setSelectedSector] = useState<string>("ALL");
 
   // 1. Compute Market Breadth

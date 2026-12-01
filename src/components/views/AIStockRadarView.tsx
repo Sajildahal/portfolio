@@ -15,25 +15,27 @@ import {
   HelpCircle,
   BarChart2,
 } from "lucide-react";
-import { INITIAL_MARKET_PRICES } from "@/lib/market/nepseData";
+import { MarketPrice } from "@/types";
 import { computeStockIntelligenceScore } from "@/lib/ai/institutionalEngine";
 import { InstitutionalStockScore } from "@/types";
 
 interface AIStockRadarViewProps {
   onSelectStock: (symbol: string) => void;
+  marketPrices?: MarketPrice[];
 }
 
-export function AIStockRadarView({ onSelectStock }: AIStockRadarViewProps) {
+export function AIStockRadarView({ onSelectStock, marketPrices }: AIStockRadarViewProps) {
+  const prices = marketPrices && marketPrices.length ? marketPrices : [];
   const [filterMode, setFilterMode] = useState<
     "ALL" | "MOMENTUM_WATCH" | "ACCUMULATION_WATCH" | "BREAKOUT_WATCH" | "RISK_WATCH" | "BUY" | "VALUE"
   >("ALL");
   const [search, setSearch] = useState("");
 
   const allScores = useMemo(() => {
-    return INITIAL_MARKET_PRICES.map((stock) =>
-      computeStockIntelligenceScore(stock.symbol, false)
+    return prices.map((stock) =>
+      computeStockIntelligenceScore(stock.symbol, false, prices)
     );
-  }, []);
+  }, [prices]);
 
   const filteredScores = useMemo(() => {
     return allScores.filter((item) => {
